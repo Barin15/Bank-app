@@ -5,7 +5,9 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "concurrently -k \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\""
+    "dev": "concurrently -k \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\"",
+    "build": "npm ci --prefix backend --omit=dev && npm ci --prefix frontend && npm --prefix frontend run build",
+    "start": "npm --prefix backend start"
   },
   "repository": {
     "type": "git",
