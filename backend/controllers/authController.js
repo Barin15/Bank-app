@@ -65,6 +65,10 @@ async function login(req, res) {
     return res.status(401).json({ message: "Email or password is incorrect." });
   }
 
+  if (user.suspended) {
+    return res.status(403).json({ message: "This account is suspended. Contact the demo administrator." });
+  }
+
   return res.json({
     message: "Login successful.",
     token: createToken(user._id),

@@ -127,6 +127,7 @@ function App() {
   const [fixedDeposits, setFixedDeposits] = useState([]);
   const [loans, setLoans] = useState([]);
   const [pendingLoans, setPendingLoans] = useState([]);
+  const [adminUsers, setAdminUsers] = useState([]);
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -152,9 +153,13 @@ function App() {
     if (result[4].status === "fulfilled") setFixedDeposits(result[4].value);
     if (result[5].status === "fulfilled") setLoans(result[5].value);
     if (user.role === "admin") {
-      try { setPendingLoans(await api("/admin/loans/pending", { token: currentToken })); }
-      catch { setPendingLoans([]); }
-    } else setPendingLoans([]);
+      const adminResults = await Promise.allSettled([
+        api("/admin/loans/pending", { token: currentToken }),
+        api("/admin/users", { token: currentToken }),
+      ]);
+      setPendingLoans(adminResults[0].status === "fulfilled" ? adminResults[0].value : []);
+      setAdminUsers(adminResults[1].status === "fulfilled" ? adminResults[1].value : []);
+    } else { setPendingLoans([]); setAdminUsers([]); }
   }
 
   useEffect(() => { if (token) refresh(token); }, [token]);
@@ -162,7 +167,7 @@ function App() {
   function signOut() {
     localStorage.removeItem("northstarToken");
     setToken(""); setAccount(null); setTransactions([]); setSavings(null);
-    setFixedDeposits([]); setLoans([]); setPendingLoans([]); setView("home"); setNotice(null);
+    setFixedDeposits([]); setLoans([]); setPendingLoans([]); setAdminUsers([]); setView("home"); setNotice(null);
   }
 
   async function authenticate(mode, body) {
@@ -191,10 +196,24 @@ function App() {
     finally { setBusy(false); }
   }
 
+  async function toggleUserSuspension(id, suspended) {
+    setBusy(true); setNotice(null);
+    try {
+      const result = await api("/admin/users/" + id + "/suspension", {
+        token,
+        method: "PATCH",
+        body: { suspended },
+      });
+      setNotice({ type: "success", text: result.message });
+      await refresh(token);
+    } catch (error) { setNotice({ type: "error", text: error.message }); }
+    finally { setBusy(false); }
+  }
+
   if (!token) return <AuthScreen onAuth={authenticate} />;
 
   const isAdmin = account?.role === "admin";
-  if (isAdmin) return <AdminConsole account={account} requests={pendingLoans} busy={busy} onReview={reviewLoan} onRefresh={() => refresh(token)} onSignOut={signOut} notice={notice} onDismiss={() => setNotice(null)} />;
+  if (isAdmin) return <AdminConsole account={account} requests={pendingLoans} users={adminUsers} busy={busy} onReview={reviewLoan} onToggleSuspension={toggleUserSuspension} onRefresh={() => refresh(token)} onSignOut={signOut} notice={notice} onDismiss={() => setNotice(null)} />;
   const nav = [
     ["home", "Overview", "⌂"], ["deposit", "Deposit", "↓"], ["withdraw", "Withdraw", "↑"],
     ["transfer", "Transfer", "↗"], ["bills", "Pay bills", "▤"], ["savings", "Savings", "◉"],

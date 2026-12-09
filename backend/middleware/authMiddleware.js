@@ -1,6 +1,7 @@
 const jwt = require("jsonwebtoken");
+const User = require("../models/user");
 
-function requireAuth(req, res, next) {
+async function requireAuth(req, res, next) {
   const authorization = req.headers.authorization || "";
 
   if (!authorization.startsWith("Bearer ")) {
@@ -14,11 +15,20 @@ function requireAuth(req, res, next) {
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
     req.userId = payload.userId;
-    next();
   } catch {
     return res.status(401).json({
       message: "Your login token is invalid or expired.",
     });
+  }
+
+  try {
+    const user = await User.findById(req.userId).select("suspended");
+    if (!user) return res.status(401).json({ message: "Account not found. Please log in again." });
+    if (user.suspended) return res.status(403).json({ message: "This account is suspended." });
+    return next();
+  } catch (error) {
+    console.error("Authentication check failed:", error.message);
+    return res.status(500).json({ message: "Could not verify your account." });
   }
 }
 

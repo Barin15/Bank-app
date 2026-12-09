@@ -79,11 +79,36 @@ function LoanRows({ requests, busy, onReview }) {
   );
 }
 
+function UserRows({ users, busy, onToggleSuspension }) {
+  if (!users.length) {
+    return <div className="admin-empty-state"><strong>No customer accounts yet</strong><p>Registered users will appear here.</p></div>;
+  }
+
+  return <div className="user-table">
+    <div className="user-table-head"><span>ACCOUNT HOLDER</span><span>ACCOUNT NUMBER</span><span>STATUS</span><span>ACTION</span></div>
+    {users.map((user) => <article className="user-table-row" key={user.id}>
+      <div className="loan-applicant">
+        <span className="loan-avatar">{(user.name || "U").slice(0, 1).toUpperCase()}</span>
+        <div><strong>{user.name}</strong><small>{user.email}</small></div>
+      </div>
+      <span className="user-account-number">{user.accountNumber}</span>
+      <span className={"user-status " + (user.suspended ? "suspended" : "active")}>{user.suspended ? "Suspended" : "Active"}</span>
+      <button
+        className={"user-toggle-button " + (user.suspended ? "restore" : "suspend")}
+        disabled={busy}
+        onClick={() => onToggleSuspension(user.id, !user.suspended)}
+      >{user.suspended ? "Restore account" : "Suspend account"}</button>
+    </article>)}
+  </div>;
+}
+
 export default function AdminConsole({
   account,
   requests,
+  users,
   busy,
   onReview,
+  onToggleSuspension,
   onRefresh,
   onSignOut,
   notice,
@@ -138,6 +163,13 @@ export default function AdminConsole({
             Loan review
             {requests.length > 0 && <b>{requests.length}</b>}
           </button>
+          <button
+            className={section === "users" ? "active" : ""}
+            onClick={() => setSection("users")}
+          >
+            <span className="admin-nav-icon">♙</span>
+            User accounts
+          </button>
         </nav>
 
         <div className="admin-sidebar-bottom">
@@ -160,7 +192,7 @@ export default function AdminConsole({
       <main className="admin-main">
         <header className="admin-topbar">
           <div className="admin-breadcrumb">
-            Workspace <span>/</span> <strong>{section === "overview" ? "Overview" : "Loan review"}</strong>
+            Workspace <span>/</span> <strong>{section === "overview" ? "Overview" : section === "queue" ? "Loan review" : "User accounts"}</strong>
           </div>
           <div className="admin-top-actions">
             <span className="admin-live"><i /> Demo mode</span>
@@ -227,7 +259,7 @@ export default function AdminConsole({
                 />
               </section>
             </>
-          ) : (
+          ) : section === "queue" ? (
             <>
               <div className="admin-page-heading">
                 <div>
@@ -254,6 +286,34 @@ export default function AdminConsole({
                   </label>
                 </div>
                 <LoanRows requests={filteredRequests} busy={busy} onReview={onReview} />
+              </section>
+            </>
+          ) : (
+            <>
+              <div className="admin-page-heading">
+                <div>
+                  <span className="admin-section-eyebrow">ACCOUNT MANAGEMENT</span>
+                  <h1>User accounts</h1>
+                  <p>Suspend or restore access to a customer’s demo account.</p>
+                </div>
+                <button className="admin-refresh-button" onClick={onRefresh}>↻ Refresh</button>
+              </div>
+              <section className="admin-card">
+                <div className="admin-card-heading queue-heading">
+                  <div>
+                    <span className="admin-section-eyebrow">CUSTOMERS</span>
+                    <h2>{users.length} {users.length === 1 ? "account" : "accounts"}</h2>
+                  </div>
+                  <label className="admin-search">
+                    <span>⌕</span>
+                    <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search users" />
+                  </label>
+                </div>
+                <UserRows
+                  users={users.filter((user) => [user.name, user.email, user.accountNumber].some((value) => value?.toLowerCase().includes(search.trim().toLowerCase())))}
+                  busy={busy}
+                  onToggleSuspension={onToggleSuspension}
+                />
               </section>
             </>
           )}
