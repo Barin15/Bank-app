@@ -1,5 +1,5 @@
 const express = require("express");
-const requireAuth = require("../middleware/authmiddleware");
+const requireAuth = require("../middleware/authMiddleware");
 const requireAdmin = require("../middleware/adminmiddleware");
 const {
   getPendingLoans,

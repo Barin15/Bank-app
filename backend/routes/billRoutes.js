@@ -1,9 +1,9 @@
 const express = require("express");
-const requireAuth = require("../middleware/authmiddleware");
+const requireAuth = require("../middleware/authMiddleware");
 const {
   payBill,
   getBillHistory,
-} = require("../controllers/billcontroller");
+} = require("../controllers/billController");
 
 const router = express.Router();
 

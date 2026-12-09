@@ -1,9 +1,9 @@
 const express = require("express");
-const requireAuth = require("../middleware/authmiddleware");
+const requireAuth = require("../middleware/authMiddleware");
 const {
   createLoanRequest,
   getLoanRequests,
-} = require("../controllers/loancontroller");
+} = require("../controllers/loanController");
 
 const router = express.Router();
 
